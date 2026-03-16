@@ -1,5 +1,5 @@
 name: Build CSI Firmware
-on: [push] # O build começa toda vez que você der um 'git push'
+on: [push] # O build começa toda vez que você der um 'git push '
 
 jobs:
   build:
