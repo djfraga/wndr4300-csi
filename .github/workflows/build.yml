@@ -1,1 +1,43 @@
+name: Build CSI Firmware
+on: [push] # O build começa toda vez que você der um 'git push'
 
+jobs:
+  build:
+    runs-on: ubuntu-20.04 # Versão do Linux estável para o build
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v2
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses5-dev gawk git subversion libssl-dev gettext unzip zlib1g-dev swig python-dev wget
+
+      - name: Clonar o projeto CSI
+        run: |
+          git clone https://github.com/xieyaxiongfly/Atheros-CSI-Tool-OpenWrt.git
+          cd Atheros-CSI-Tool-OpenWrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Configurar o Menuconfig (Automático)
+        run: |
+          cd Atheros-CSI-Tool-OpenWrt
+          # Aqui a gente "força" as opções que você faria manualmente
+          echo "CONFIG_TARGET_ar71xx=y" > .config
+          echo "CONFIG_TARGET_ar71xx_nand=y" >> .config
+          echo "CONFIG_TARGET_ar71xx_nand_WNDR4300=y" >> .config
+          echo "CONFIG_PACKAGE_kmod-ath9k-csi=y" >> .config
+          echo "CONFIG_PACKAGE_ath9k-csi-utils=y" >> .config
+          make defconfig
+
+      - name: Compilar
+        run: |
+          cd Atheros-CSI-Tool-OpenWrt
+          make -j$(nproc) V=s
+
+      - name: Fazer Upload do Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-wndr4300
+          path: Atheros-CSI-Tool-OpenWrt/bin/ar71xx/*.img
